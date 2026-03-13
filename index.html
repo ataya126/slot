@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>本格スロットゲーム</title>
+    <style>
+        /* 高画質・カジノ風のスタイリング */
+        body {
+            background-color: #1a1a1a;
+            color: #ffffff;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 50px 0;
+            background-image: radial-gradient(circle, #333 0%, #000 100%);
+            min-height: 100vh;
+        }
+
+        h1 {
+            text-shadow: 0 0 10px gold, 0 0 20px gold;
+            color: #fff;
+            letter-spacing: 2px;
+        }
+
+        #slot-machine {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 40px auto;
+            background: linear-gradient(145deg, #444, #111);
+            padding: 40px;
+            border-radius: 20px;
+            width: fit-content;
+            border: 4px solid #b8860b; /* ダークゴールド */
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8), inset 0 0 20px rgba(255,215,0,0.2);
+        }
+
+        .reel {
+            font-size: 80px;
+            background: #ffffff;
+            width: 120px;
+            height: 140px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            color: #000;
+            box-shadow: inset 0 10px 20px rgba(0,0,0,0.5);
+            text-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        /* リール回転時のぼかしエフェクト */
+        .spinning {
+            filter: blur(4px);
+            animation: shake 0.1s infinite;
+        }
+
+        @keyframes shake {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(5px); }
+            100% { transform: translateY(0); }
+        }
+
+        button {
+            font-size: 28px;
+            padding: 15px 60px;
+            background: linear-gradient(to bottom, #ff3333, #990000);
+            color: white;
+            border: 2px solid #ff9999;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.6), inset 0 2px 5px rgba(255,255,255,0.5);
+            font-weight: bold;
+            transition: all 0.1s;
+        }
+
+        button:active {
+            transform: translateY(5px);
+            box-shadow: 0 5px 10px rgba(0,0,0,0.6);
+        }
+
+        button:disabled {
+            background: #555;
+            border-color: #333;
+            color: #888;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        #message {
+            margin-top: 30px;
+            font-size: 32px;
+            font-weight: bold;
+            min-height: 40px;
+            color: #ffd700;
+            text-shadow: 0 0 15px #ffd700;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>CASINO SLOTS</h1>
+
+    <div id="slot-machine">
+        <div class="reel" id="reel1">🍒</div>
+        <div class="reel" id="reel2">🔔</div>
+        <div class="reel" id="reel3">💎</div>
+    </div>
+
+    <button id="spin-btn">SPIN</button>
+
+    <div id="message"></div>
+
+    <script>
+        // 1. 高画質画像にする場合は、ここを画像のHTMLタグに変更します
+        // 例: const symbols = ['<img src="cherry.png" width="80">', '<img src="bell.png" width="80">', ...];
+        const symbols = ['🍒', '🍋', '🍉', '⭐', '🔔', '💎', '7️⃣'];
+
+        // 2. リアルな音声を読み込む設定（ご自身のmp3ファイルを用意してください）
+        // 準備ができたら、コメントアウト（//）を外してください
+        // const spinSound = new Audio('spin.mp3');
+        // const winSound = new Audio('jackpot.mp3');
+        // const stopSound = new Audio('stop.mp3');
+
+        const reels = [
+            document.getElementById('reel1'),
+            document.getElementById('reel2'),
+            document.getElementById('reel3')
+        ];
+        const spinBtn = document.getElementById('spin-btn');
+        const messageDiv = document.getElementById('message');
+
+        function getRandomSymbol() {
+            return symbols[Math.floor(Math.random() * symbols.length)];
+        }
+
+        spinBtn.addEventListener('click', () => {
+            // 回転開始
+            spinBtn.disabled = true;
+            messageDiv.textContent = '';
+            
+            // 回転音を再生（ファイルがある場合）
+            // if (spinSound) { spinSound.currentTime = 0; spinSound.play(); }
+
+            let intervals = [];
+            
+            // 各リールを高速で切り替えるアニメーション
+            reels.forEach((reel, index) => {
+                reel.classList.add('spinning');
+                intervals[index] = setInterval(() => {
+                    reel.innerHTML = getRandomSymbol(); // 画像タグを使う場合は innerHTML が必要です
+                }, 50); // 50ミリ秒ごとに切り替え
+            });
+
+            // リールを順番に止める
+            setTimeout(() => stopReel(0, intervals), 1000);
+            setTimeout(() => stopReel(1, intervals), 1500);
+            setTimeout(() => stopReel(2, intervals), 2000);
+        });
+
+        function stopReel(index, intervals) {
+            clearInterval(intervals[index]);
+            reels[index].classList.remove('spinning');
+            reels[index].innerHTML = getRandomSymbol();
+            
+            // リール停止音を再生（ファイルがある場合）
+            // if (stopSound) { stopSound.currentTime = 0; stopSound.play(); }
+
+            // 最後のリールが止まったら判定
+            if (index === 2) {
+                checkWin();
+            }
+        }
+
+        function checkWin() {
+            // 回転音を止める
+            // if (spinSound) { spinSound.pause(); }
+
+            const val1 = reels[0].innerHTML;
+            const val2 = reels[1].innerHTML;
+            const val3 = reels[2].innerHTML;
+
+            if (val1 === val2 && val2 === val3) {
+                messageDiv.textContent = '🎉 大当たり！ JACKPOT! 🎉';
+                // 大当たり音を再生（ファイルがある場合）
+                // if (winSound) { winSound.currentTime = 0; winSound.play(); }
+            } else {
+                messageDiv.textContent = '残念... もう一度！';
+            }
+            
+            spinBtn.disabled = false;
+        }
+    </script>
+</body>
+</html>
